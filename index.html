@@ -117,12 +117,12 @@ body.phone-mode #result{max-height:calc(100dvh - 28px);overflow:auto}
 <div id="monitorPanel" class="hidden">
   <div class="panel"><h2>PCモニター接続</h2><div class="small">スマホのカメラを使ってMediaPipeで親指の位置を取得し、ゲーム中の親指軌跡を記録します。</div><div>スマホ画面に表示されたコード：</div><div id="monitorCode" class="code">------</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input id="pcConnectCode" inputmode="numeric" maxlength="6" placeholder="6桁コード" style="width:150px;padding:10px;border-radius:9px;border:1px solid #555;background:#171a1f;color:#fff;font-size:18px;letter-spacing:3px"><button id="pcConnectButton">接続・再接続</button></div><div id="monitorStatus" class="status">スマホの6桁コードを入力してください</div><button id="pcDownloadButton" class="hidden" style="margin-top:10px">PCで実験データを保存（CSV）</button><button id="monitorBack" class="secondary">戻る</button></div>
   <div class="panel" id="calibrationPanel" style="margin-top:14px">
-    <h2>親指座標のキャリブレーション</h2>
+    <h2>親指座標のキャリブレーション <small style="color:#60a5fa">V3</small></h2>
     <div class="small">スマホ画面の指定位置に親指を置き、その位置を保ったままPCの対応する「記録」ボタンを押してください。順番は①左下→②左上→③右下です。3点からカメラ座標→ゲーム画面座標のアフィン変換を求めます。カメラに親指が認識されている必要があります。</div>
     <div class="monitor-stats" style="margin-top:10px">
-      <div class="monitor-stat"><span>POINT 1</span><b>左下 (12%, 84%)</b><button id="calPoint1" class="secondary">記録 1</button></div>
-      <div class="monitor-stat"><span>POINT 2</span><b>左上 (12%, 16%)</b><button id="calPoint2" class="secondary">記録 2</button></div>
-      <div class="monitor-stat"><span>POINT 3</span><b>右下 (88%, 84%)</b><button id="calPoint3" class="secondary">記録 3</button></div>
+      <div class="monitor-stat"><span>POINT 1</span><b>左下 (10%, 90%)</b><button id="calPoint1" class="secondary">記録 1</button></div>
+      <div class="monitor-stat"><span>POINT 2</span><b>左上 (10%, 10%)</b><button id="calPoint2" class="secondary">記録 2</button></div>
+      <div class="monitor-stat"><span>POINT 3</span><b>右下 (90%, 90%)</b><button id="calPoint3" class="secondary">記録 3</button></div>
       <div class="monitor-stat"><span>STATUS</span><b id="calStatus" style="font-size:13px">未実施</b><button id="calReset" class="secondary">やり直す</button></div>
     </div>
   </div>
@@ -164,8 +164,8 @@ let score=0,reactionTimes=[],records=[],startTime=0,spawnTime=0,gameRunning=fals
 let qData={}; let previousTargetCenter=null;
 let pcExperiment={}; let pcRecords=[]; let pcEvents=[]; let pcTapStats={attempts:0,success:0,miss:0,accuracy:0}; let pcThumbSamples=[]; let pcTarget=null; let pcTargetHistory=[];
 let pcLatestThumb=null, calibrationPoints=[], calibrationTransform=null, pcPhoneThumbSamples=[];
-const calibrationTargets=[{x:.12,y:.84},{x:.12,y:.16},{x:.88,y:.84}];
-const phoneCalTargets=[{x:.12,y:.84,label:'左下'},{x:.12,y:.16,label:'左上'},{x:.88,y:.84,label:'右下'}];
+const calibrationTargets=[{x:.10,y:.90},{x:.10,y:.10},{x:.90,y:.90}];
+const phoneCalTargets=[{x:.10,y:.90,label:'左下'},{x:.10,y:.10,label:'左上'},{x:.90,y:.90,label:'右下'}];
 let phoneCalIndex=-1,phoneCalWaiting=false,phoneCalDone=false,phoneCalTimeout=null;
 let pcPhoneCalIndex=-1;
 
