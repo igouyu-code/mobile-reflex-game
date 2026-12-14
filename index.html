@@ -25,7 +25,8 @@
 #phoneCalProgress{font-size:12px;color:#93c5fd;margin:8px 0}
 #phoneCalStage{position:absolute;inset:0;flex:none;width:100%;height:100%;min-height:0;margin:0;border:0;border-radius:0;background:transparent;overflow:hidden}
 /* キャリブレーション中は文字・進捗・ボタンを表示せず、点滅ターゲットだけを全画面に表示 */
-#phoneCalTitle,#phoneCalInstruction,#phoneCalProgress,#phoneCalStatus,#phoneCalButtons{display:none!important}
+#phoneCalTitle,#phoneCalInstruction,#phoneCalProgress,#phoneCalButtons{display:none!important}
+#phoneCalStatus{display:block!important;position:absolute;left:12px;right:12px;bottom:14px;z-index:5;margin:0;padding:7px 10px;border-radius:9px;background:rgba(0,0,0,.58);color:#dbeafe;font-size:11px;min-height:0;pointer-events:none}
 #phoneCalTarget{position:absolute;width:84px;height:84px;border:3px solid #60a5fa;border-radius:50%;background:rgba(37,99,235,.18);transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;animation:calPulse 1s ease-in-out infinite;cursor:pointer;touch-action:manipulation}
 #phoneCalTarget:before{content:"";position:absolute;width:54px;height:54px;border-radius:50%;border:2px dashed #bfdbfe}
 #phoneCalTarget:after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#60a5fa;box-shadow:0 0 18px #3b82f6}
@@ -114,14 +115,14 @@ body.phone-mode #result{max-height:calc(100dvh - 28px);overflow:auto}
 <div id="cameraPanel" class="hidden"><div class="camera-wrap"><video id="camera" autoplay playsinline muted></video><canvas id="cameraCanvas"></canvas></div><div class="camera-label">カメラ・親指追跡</div><div id="codeBox" style="margin:10px 0;padding:12px;border-radius:12px;background:#171b22;border:2px solid #00d9ff;text-align:center"><div style="font-size:13px;color:#aaa">PCモニター接続用 6桁コード</div><div id="phoneCode" style="font-size:32px;font-weight:800;letter-spacing:6px;color:#00d9ff">------</div><div style="font-size:12px;color:#aaa;margin-top:4px">この数字をPCモニターに入力してください</div></div><div id="trackingStatus" class="tracking-status">準備中</div></div>
 
 <div id="monitorPanel" class="hidden">
-  <div class="panel"><h2>PCモニター接続</h2><div class="small">スマホのカメラを使ってMediaPipeで親指の位置を取得し、ゲーム中の親指軌跡を記録します。</div><div>スマホ画面に表示されたコード：</div><div id="monitorCode" class="code">------</div><div id="monitorStatus" class="status">接続待ち</div><button id="pcDownloadButton" class="hidden" style="margin-top:10px">PCで実験データを保存（CSV）</button><button id="monitorBack" class="secondary">戻る</button></div>
+  <div class="panel"><h2>PCモニター接続</h2><div class="small">スマホのカメラを使ってMediaPipeで親指の位置を取得し、ゲーム中の親指軌跡を記録します。</div><div>スマホ画面に表示されたコード：</div><div id="monitorCode" class="code">------</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input id="pcConnectCode" inputmode="numeric" maxlength="6" placeholder="6桁コード" style="width:150px;padding:10px;border-radius:9px;border:1px solid #555;background:#171a1f;color:#fff;font-size:18px;letter-spacing:3px"><button id="pcConnectButton">接続・再接続</button></div><div id="monitorStatus" class="status">スマホの6桁コードを入力してください</div><button id="pcDownloadButton" class="hidden" style="margin-top:10px">PCで実験データを保存（CSV）</button><button id="monitorBack" class="secondary">戻る</button></div>
   <div class="panel" id="calibrationPanel" style="margin-top:14px">
     <h2>親指座標のキャリブレーション</h2>
-    <div class="small">スマホ画面の指定位置に親指を置き、その位置を保ったままPCの対応する「記録」ボタンを押してください。3点からカメラ座標→ゲーム画面座標のアフィン変換を求めます。カメラに親指が認識されている必要があります。</div>
+    <div class="small">スマホ画面の指定位置に親指を置き、その位置を保ったままPCの対応する「記録」ボタンを押してください。順番は①左上→②左下→③右上です。3点からカメラ座標→ゲーム画面座標のアフィン変換を求めます。カメラに親指が認識されている必要があります。</div>
     <div class="monitor-stats" style="margin-top:10px">
-      <div class="monitor-stat"><span>POINT 1</span><b>左上寄り (10%, 10%)</b><button id="calPoint1" class="secondary">記録 1</button></div>
-      <div class="monitor-stat"><span>POINT 2</span><b>右上寄り (90%, 10%)</b><button id="calPoint2" class="secondary">記録 2</button></div>
-      <div class="monitor-stat"><span>POINT 3</span><b>左下寄り (10%, 90%)</b><button id="calPoint3" class="secondary">記録 3</button></div>
+      <div class="monitor-stat"><span>POINT 1</span><b>左上 (12%, 16%)</b><button id="calPoint1" class="secondary">記録 1</button></div>
+      <div class="monitor-stat"><span>POINT 2</span><b>左下 (12%, 84%)</b><button id="calPoint2" class="secondary">記録 2</button></div>
+      <div class="monitor-stat"><span>POINT 3</span><b>右上 (88%, 16%)</b><button id="calPoint3" class="secondary">記録 3</button></div>
       <div class="monitor-stat"><span>STATUS</span><b id="calStatus" style="font-size:13px">未実施</b><button id="calReset" class="secondary">やり直す</button></div>
     </div>
   </div>
@@ -163,9 +164,10 @@ let score=0,reactionTimes=[],records=[],startTime=0,spawnTime=0,gameRunning=fals
 let qData={}; let previousTargetCenter=null;
 let pcExperiment={}; let pcRecords=[]; let pcEvents=[]; let pcTapStats={attempts:0,success:0,miss:0,accuracy:0}; let pcThumbSamples=[]; let pcTarget=null; let pcTargetHistory=[];
 let pcLatestThumb=null, calibrationPoints=[], calibrationTransform=null, pcPhoneThumbSamples=[];
-const calibrationTargets=[{x:.1,y:.1},{x:.9,y:.1},{x:.1,y:.9}];
-const phoneCalTargets=[{x:.12,y:.84,label:'左下'},{x:.12,y:.16,label:'左上'},{x:.88,y:.84,label:'右下'}];
-let phoneCalIndex=-1,phoneCalWaiting=false,phoneCalDone=false;
+const calibrationTargets=[{x:.12,y:.16},{x:.12,y:.84},{x:.88,y:.16}];
+const phoneCalTargets=[{x:.12,y:.16,label:'左上'},{x:.12,y:.84,label:'左下'},{x:.88,y:.16,label:'右上'}];
+let phoneCalIndex=-1,phoneCalWaiting=false,phoneCalDone=false,phoneCalTimeout=null;
+let pcPhoneCalIndex=-1;
 
 
 function avg(){return reactionTimes.length?reactionTimes.reduce((a,b)=>a+b,0)/reactionTimes.length:0}
@@ -176,50 +178,138 @@ function randomCode(){return String(Math.floor(100000+Math.random()*900000))}
 
 function resetGameView(){startCard.classList.remove('hidden');resultCard.classList.add('hidden');target.style.display='none';questionnaire.style.display='flex'}
 
-$('phoneMode').addEventListener('click',async()=>{mode='phone';document.documentElement.classList.add('phone-mode');document.body.classList.add('phone-mode');modeSelect.classList.add('hidden');$('top').classList.add('hidden');$('game').classList.remove('hidden');questionnaire.style.display='flex';cameraPanel.classList.remove('hidden');const code=randomCode();$('phoneCode').textContent=code;$('startPhoneCode').textContent=code;$('trackingStatus').textContent='この6桁コードをPCモニターに入力してください';await setupPeerPhone();await setupCamera();});
+$('phoneMode').addEventListener('click',async()=>{mode='phone';document.documentElement.classList.add('phone-mode');document.body.classList.add('phone-mode');modeSelect.classList.add('hidden');$('top').classList.add('hidden');$('game').classList.remove('hidden');questionnaire.style.display='flex';cameraPanel.classList.remove('hidden');const code=randomCode();$('phoneCode').textContent=code;$('startPhoneCode').textContent=code;$('trackingStatus').textContent='接続サーバーへ登録中…';await setupPeerPhone();await setupCamera();});
 $('pcMode').addEventListener('click',async()=>{mode='pc';modeSelect.classList.add('hidden');$('top').classList.add('hidden');$('game').classList.add('hidden');$('hint').classList.add('hidden');monitorPanel.classList.remove('hidden');setupPeerMonitor();await setupPcCamera();});
 $('monitorBack').addEventListener('click',()=>location.reload());
 
-async function setupPeerPhone(){
-  const displayedCode=$('phoneCode').textContent;
-  if(!window.Peer){$('trackingStatus').textContent='6桁コードは表示中（PC接続機能のみ読み込み失敗）';return}
-  if(!/^\d{6}$/.test($('phoneCode').textContent)) { const code=randomCode(); $('phoneCode').textContent=code; $('startPhoneCode').textContent=code; }
+// PeerJS標準ICE設定を使用（Google STUN + PeerJS公式TURN）。独自configで標準TURNを消さない。
+const PEER_OPTIONS={host:'0.peerjs.com',port:443,path:'/',secure:true,debug:2};
+let peerRole=null,peerRetryTimer=null,pcConnectTimer=null,phonePeerStarting=false;
+function setPhoneStatus(t){$('trackingStatus').textContent=t;diagLog('phone','状態: '+t);}
+function setPcStatus(t){$('monitorStatus').textContent=t;diagLog('pc','状態: '+t);}
+const diagLines={phone:[],pc:[]};
+function diagLog(side,message){
+  const id=side==='phone'?'phonePeerDiag':'pcPeerDiag';
+  let box=$(id);
+  if(!box){
+    const anchor=side==='phone'?$('trackingStatus'):$('monitorStatus');
+    if(!anchor)return;
+    box=document.createElement('pre');box.id=id;
+    box.style.cssText='white-space:pre-wrap;word-break:break-word;text-align:left;font:11px/1.45 monospace;color:#b9c5d3;background:#10151c;border:1px solid #394554;border-radius:8px;padding:8px;margin:8px 0;max-height:180px;overflow:auto;';
+    box.textContent='通信診断ログ（最新12件）';
+    anchor.insertAdjacentElement('afterend',box);
+  }
+  const stamp=new Date().toLocaleTimeString('ja-JP',{hour12:false});
+  diagLines[side].push(stamp+' '+message);
+  if(diagLines[side].length>12)diagLines[side].shift();
+  box.textContent='通信診断ログ（最新12件）\\n'+diagLines[side].join('\\n');
+}
+function describePeerError(e){
+  return 'type='+(e&&e.type||'unknown')+' / message='+(e&&e.message||'詳細なし');
+}
+function watchIceConnection(c,side){
+  const report=()=>{
+    const pc=c&&c.peerConnection;
+    if(!pc){diagLog(side,'WebRTC詳細: peerConnection未生成（接続確立前の可能性）');return;}
+    diagLog(side,'ICE='+pc.iceConnectionState+' / 接続='+pc.connectionState+' / signaling='+pc.signalingState);
+  };
+  const pc=c&&c.peerConnection;
+  if(!pc){diagLog(side,'WebRTC詳細: peerConnectionはまだ未生成');return;}
+  ['iceconnectionstatechange','connectionstatechange','signalingstatechange','icegatheringstatechange'].forEach(ev=>pc.addEventListener(ev,report));
+  report();
+}
+function closePeerObjects(){
+  if(peerRetryTimer){clearTimeout(peerRetryTimer);peerRetryTimer=null;}
+  if(pcConnectTimer){clearTimeout(pcConnectTimer);pcConnectTimer=null;}
+  try{if(conn){conn.close();}}catch(e){}
+  try{if(peer&&!peer.destroyed)peer.destroy();}catch(e){}
+  conn=null;peer=null;
+}
+async function setupPeerPhone(attempt=0){
+  if(phonePeerStarting)return; phonePeerStarting=true; peerRole='phone';
+  if(!window.Peer){phonePeerStarting=false;setPhoneStatus('通信ライブラリの読み込みに失敗。通信環境を確認して再読み込みしてください');return;}
   const code=$('phoneCode').textContent;
-  const id='reflex-'+code; peer=new Peer(id);
-  peer.on('open',id=>{ const code=id.replace('reflex-',''); $('phoneCode').textContent=code; $('startPhoneCode').textContent=code; $('trackingStatus').textContent='PCモニターにこの6桁コードを入力してください';});
-  peer.on('connection',c=>{conn=c;conn.on('open',()=>{send({type:'hello',duration:GAME_DURATION});$('trackingStatus').textContent='PC接続済み・MediaPipe追跡中'});conn.on('data',handlePhoneCommand);conn.on('close',()=>{$('trackingStatus').textContent='PC接続が切れました'});});
-  peer.on('error',e=>console.warn(e));
+  if(!/^\d{6}$/.test(code)){phonePeerStarting=false;setPhoneStatus('6桁コードを発行できません');return;}
+  try{if(peer&&!peer.destroyed)peer.destroy();}catch(e){}
+  conn=null;
+  setPhoneStatus('接続サーバーへ登録中…');
+  const p=new Peer('reflex-'+code,PEER_OPTIONS); peer=p;
+  diagLog('phone','PeerJSインスタンス作成。ID='+('reflex-'+code)+' / 接続先=0.peerjs.com:443');
+  let opened=false;
+  p.on('open',id=>{
+    opened=true;phonePeerStarting=false;diagLog('phone','PeerJSサーバー登録成功。割当ID='+id);
+    const liveCode=id.replace('reflex-','');$('phoneCode').textContent=liveCode;$('startPhoneCode').textContent=liveCode;
+    setPhoneStatus('接続準備完了：PCに表示中の6桁コードを入力してください');
+  });
+  p.on('connection',c=>{
+    if(conn&&conn.open){c.close();return;}
+    conn=c; diagLog('phone','PCからのDataConnection着信。peer='+c.peer); setPhoneStatus('PCからの接続を確認中…');
+    c.on('open',()=>{diagLog('phone','DataConnection open。PCとの通信路が開通');watchIceConnection(c,'phone');c.send({type:'hello',role:'phone',protocol:2,duration:GAME_DURATION});setPhoneStatus('PC接続済み・MediaPipe追跡中');});
+    c.on('data',handlePhoneCommand);
+    c.on('close',()=>{diagLog('phone','DataConnection close');if(conn===c){conn=null;setPhoneStatus('PCとの通信が切れました。PC側で再接続してください');}});
+    c.on('error',e=>{diagLog('phone','DataConnection error: '+describePeerError(e));setPhoneStatus('通信エラー：'+(e.type||e.message||'不明'));});
+  });
+  p.on('error',e=>{
+    phonePeerStarting=false;
+    const typ=e&&e.type?e.type:'unknown';
+    setPhoneStatus('接続準備エラー：'+typ+'。再読み込みまたは再接続をしてください');
+    if(typ==='unavailable-id'&&attempt<4){
+      const next=randomCode();$('phoneCode').textContent=next;$('startPhoneCode').textContent=next;
+      peerRetryTimer=setTimeout(()=>setupPeerPhone(attempt+1),700);
+    }
+  });
+  p.on('disconnected',()=>{diagLog('phone','PeerJS disconnected: シグナリングサーバーとの接続が切断');setPhoneStatus('接続サーバーから切断。再接続を試しています…');try{p.reconnect();}catch(e){setPhoneStatus('サーバー再接続に失敗。ページを再読み込みしてください');}});
+  p.on('close',()=>{diagLog('phone','PeerJS closeイベント');if(!opened)setPhoneStatus('接続サーバーに登録できませんでした');});
 }
 function handlePhoneCommand(m){
   if(m&&m.type==='pcHit'){if(gameRunning){tapAttempts++;hitTarget();send({type:'tapStats',attempts:tapAttempts,success:score,miss:missTaps,accuracy:tapAttempts?score/tapAttempts:0});}return;}
+  if(m&&m.type==='ping'){send({type:'pong',at:m.at,protocol:2});return;}
   if(m&&m.type==='phoneCalibrationAck'){
-    if(!phoneCalWaiting)return;
-    if(Number(m.index)!==phoneCalIndex)return;
+    if(phoneCalIndex<0||phoneCalDone)return;
+    if(Number.isInteger(Number(m.index)) && Number(m.index)!==phoneCalIndex)return;
     phoneCalWaiting=false;
-    if(!m.ok){phoneCalWaiting=true;$('phoneCalStatus').textContent=m.message||'PC側で記録できませんでした。親指の位置を確認してください。';return;}
+    if(!m.ok){$('phoneCalStatus').textContent=m.message||'親指を認識できません。位置を調整して、もう一度タップしてください。';return;}
     phoneCalIndex++;
     if(phoneCalIndex>=phoneCalTargets.length){finishPhoneCalibration();return;}
-    showPhoneCalTarget();
-    $('phoneCalStatus').textContent='PC側で記録しました。次の位置へ進みます。';
+    showPhoneCalTarget();$('phoneCalStatus').textContent='記録しました。次の位置へ進みます。';
   }
 }
 function setupPeerMonitor(){
-  const code=prompt('スマホに表示されている6桁コードを入力してください');
-  if(!code||!/^\d{6}$/.test(code)){ $('monitorStatus').textContent='6桁コードが必要です'; return }
-  $('monitorCode').textContent=code;
-  peer=new Peer();
-  peer.on('open',()=>{conn=peer.connect('reflex-'+code);conn.on('open',()=>{$('monitorStatus').textContent='接続しました。スマホ側でゲームを開始してください。'});conn.on('data',handleMonitorData);conn.on('close',()=>{$('monitorStatus').textContent='接続が切れました'});});
-  peer.on('error',e=>{$('monitorStatus').textContent='接続エラー: '+e.type});
+  const input=$('pcConnectCode');input.value='';$('monitorCode').textContent='------';
+  setPcStatus('スマホの6桁コードを入力して「接続・再接続」を押してください');
+  $('pcConnectButton').onclick=connectPcToPhone;
+  input.onkeydown=e=>{if(e.key==='Enter')connectPcToPhone();};
+  input.focus();
+}
+function connectPcToPhone(){
+  const code=$('pcConnectCode').value.trim();
+  if(!/^\d{6}$/.test(code)){setPcStatus('6桁の数字を入力してください');return;}
+  if(!window.Peer){setPcStatus('通信ライブラリの読み込みに失敗。ページを再読み込みしてください');return;}
+  closePeerObjects();peerRole='pc';$('monitorCode').textContent=code;setPcStatus('接続サーバーへ接続中…');
+  const p=new Peer(undefined,PEER_OPTIONS);peer=p;diagLog('pc','PeerJSインスタンス作成。接続先=0.peerjs.com:443');
+  let connectionStarted=false;
+  p.on('open',()=>{
+    setPcStatus('スマホ '+code+' を呼び出しています…');
+    const c=p.connect('reflex-'+code,{reliable:true,serialization:'json'});conn=c;connectionStarted=true;
+    c.on('open',()=>{diagLog('pc','DataConnection open。スマホとの通信路が開通');watchIceConnection(c,'pc');if(pcConnectTimer){clearTimeout(pcConnectTimer);pcConnectTimer=null;}setPcStatus('接続成功：スマホと通信中');c.send({type:'ping',at:Date.now(),protocol:2});});
+    c.on('data',handleMonitorData);
+    c.on('close',()=>{diagLog('phone','DataConnection close');if(conn===c){conn=null;setPcStatus('スマホとの通信が切れました。コードを確認して再接続してください');}});
+    c.on('error',e=>{diagLog('pc','DataConnection error: '+describePeerError(e));setPcStatus('データ通信エラー：'+(e.type||e.message||'不明'));});
+    pcConnectTimer=setTimeout(()=>{if(!c.open){diagLog('pc','15秒経過してもDataConnection openにならない。PeerJSサーバー登録と相手ID、WebRTC接続をログで確認');setPcStatus('接続タイムアウト。下の通信診断ログを確認してください');}},20000);
+  });
+  p.on('error',e=>{diagLog('pc','PeerJS error: '+describePeerError(e));setPcStatus('PC側サーバーエラー：'+(e.type||e.message||'不明'));});
+  p.on('disconnected',()=>{diagLog('pc','PeerJS disconnected: シグナリングサーバーとの接続が切断');setPcStatus('PCが接続サーバーから切断。再接続してください');});
+  p.on('close',()=>{diagLog('pc','PeerJS closeイベント');if(!connectionStarted)setPcStatus('PCの接続準備が終了しました。再接続してください');});
 }
 function monitorMouseHit(e){e.preventDefault();e.stopPropagation();if(!monitorTarget||monitorTarget.style.display==='none')return;send({type:'pcHit'});}
 monitorTarget.addEventListener('pointerdown',monitorMouseHit);
 monitorTarget.addEventListener('click',monitorMouseHit);
 function handleMonitorData(m){
+  if(m&&m.type==='hello'){setPcStatus('接続成功：スマホと通信中');return;}
+  if(m&&m.type==='pong'){setPcStatus('接続成功：スマホとの双方向通信を確認');return;}
   if(m.type==='phoneCalibrationReady'){
-    pcPhoneCalibrationActive=true;
-    calibrationPoints=[];calibrationTransform=null;
-    $('calStatus').textContent='スマホ側の準備完了：記録 1 を押してください';
-    $('monitorStatus').textContent='スマホ側キャリブレーション中。親指を合わせてPC側の記録ボタンを押してください。';
+    pcPhoneCalIndex=Number(m.index);
+    $('calStatus').textContent='スマホ POINT '+(pcPhoneCalIndex+1)+' 待機中。親指を合わせて記録ボタンを押してください';
     return;
   }
   if(m.type==='phoneCalibrationPoint'){
@@ -313,45 +403,19 @@ function solve3(a,b){
   return m.map(row=>row[3]);
 }
 function recordCalibrationPoint(i){
-  if(pcPhoneCalibrationActive){
-    const count=calibrationPoints.filter(Boolean).length;
-    if(i!==count){$('calStatus').textContent='順番に記録してください。次は記録 '+(count+1)+' です。';return;}
-    if(!conn||!conn.open){$('calStatus').textContent='スマホとの接続がありません';return;}
-    if(!pcLatestThumb){$('calStatus').textContent='親指を認識できません。カメラに手を映してください。';send({type:'phoneCalibrationAck',index:i,ok:false,message:'PCカメラで親指を認識できません。手を映してから同じ記録ボタンを押してください。'});return;}
-    calibrationPoints[i]={cameraX:pcLatestThumb.x,cameraY:pcLatestThumb.y,targetX:calibrationTargets[i].x,targetY:calibrationTargets[i].y};
-    if(i===2){
-      try{
-        const a=calibrationPoints.map(p=>[p.cameraX,p.cameraY,1]);
-        const tx=solve3(a,calibrationPoints.map(p=>p.targetX));
-        const ty=solve3(a,calibrationPoints.map(p=>p.targetY));
-        calibrationTransform={x:tx,y:ty};
-      }catch(e){
-        calibrationPoints[i]=null;calibrationTransform=null;
-        $('calStatus').textContent='3点の位置関係が不適切です。記録3をやり直してください。';
-        send({type:'phoneCalibrationAck',index:i,ok:false,message:'3点の位置関係が不適切です。手の位置を調整して、PC側の記録3をもう一度押してください。'});
-        return;
-      }
-    }
-    $('calStatus').textContent=(i+1)+'/3点を記録';
-    send({type:'phoneCalibrationAck',index:i,ok:true,message:'PC側で記録しました'});
-    if(i===2){
-      pcPhoneCalibrationActive=false;
-      $('calStatus').textContent='完了：3点を記録しました';
-      $('monitorStatus').textContent='キャリブレーション完了。スマホ側でゲームが開始されます。';
-    }else{
-      $('calStatus').textContent='記録 '+(i+1)+' 完了。次は記録 '+(i+2)+' を押してください。';
-    }
-    return;
-  }
   if(!pcLatestThumb){$('calStatus').textContent='親指を認識できません';return;}
+  if(!conn||!conn.open){$('calStatus').textContent='スマホとの接続がありません';return;}
+  if(pcPhoneCalIndex!==i){$('calStatus').textContent='スマホ側のPOINT '+(i+1)+'をタップしてから記録してください';return;}
   calibrationPoints[i]={cameraX:pcLatestThumb.x,cameraY:pcLatestThumb.y,targetX:calibrationTargets[i].x,targetY:calibrationTargets[i].y};
   $('calStatus').textContent=calibrationPoints.filter(Boolean).length+'/3点を記録';
+  send({type:'phoneCalibrationAck',ok:true,index:i,message:'PC側で記録しました'});
+  pcPhoneCalIndex=-1;
   if(calibrationPoints.filter(Boolean).length===3){
     try{const a=calibrationPoints.map(p=>[p.cameraX,p.cameraY,1]);const tx=solve3(a,calibrationPoints.map(p=>p.targetX));const ty=solve3(a,calibrationPoints.map(p=>p.targetY));calibrationTransform={x:tx,y:ty};$('calStatus').textContent='完了：座標変換を適用中';$('monitorStatus').textContent='キャリブレーション完了。実験を開始できます。';}
     catch(e){calibrationTransform=null;$('calStatus').textContent='失敗：3点を離して再記録';}
   }
 }
-function resetCalibration(){calibrationPoints=[];calibrationTransform=null;pcPhoneCalibrationActive=false;$('calStatus').textContent='未実施';}
+function resetCalibration(){calibrationPoints=[];calibrationTransform=null;pcPhoneCalIndex=-1;$('calStatus').textContent='未実施';}
 $('calPoint1').addEventListener('click',()=>recordCalibrationPoint(0));
 $('calPoint2').addEventListener('click',()=>recordCalibrationPoint(1));
 $('calPoint3').addEventListener('click',()=>recordCalibrationPoint(2));
@@ -424,11 +488,11 @@ async function setupPcCamera(){
 
     // GPUが使えないPCでも動くよう、GPU→CPUの順にフォールバック。
     try{
-      pcHandLandmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:MODEL_URL,delegate:'GPU'},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.35,minHandPresenceConfidence:.35,minTrackingConfidence:.35});
+      pcHandLandmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:MODEL_URL,delegate:'GPU'},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.60});
       pcCameraStatus.textContent='MediaPipe GPU準備完了・手を映してください';
     }catch(gpuError){
       console.warn('MediaPipe GPU failed; fallback to CPU',gpuError);
-      pcHandLandmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:MODEL_URL,delegate:'CPU'},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.35,minHandPresenceConfidence:.35,minTrackingConfidence:.35});
+      pcHandLandmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:MODEL_URL,delegate:'CPU'},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.60});
       pcCameraStatus.textContent='MediaPipe CPU準備完了・手を映してください';
     }
     pcTracking=true; pcLastVideoTime=-1; pcTrackLoop();
@@ -481,7 +545,6 @@ function pcTrackLoop(){
   requestAnimationFrame(pcTrackLoop);
 }
 const HAND_CONNECTIONS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-let pcPhoneCalibrationActive=false;
 let pcHandStates=[
   {x:null,y:null,history:[],lastX:null,lastY:null},
   {x:null,y:null,history:[],lastX:null,lastY:null}
@@ -497,10 +560,14 @@ function processPcHand(r){
   const seen=[];
   for(let i=0;i<r.landmarks.length&&i<2;i++){
     const lm=r.landmarks[i],st=pcHandStates[i],tip=lm[4],rawX=tip.x,rawY=tip.y;
-    let cx=rawX,cy=rawY;
-    if(st.x!==null){const jump=Math.hypot(rawX-st.x,rawY-st.y),palm=Math.max(.05,Math.hypot(lm[5].x-lm[0].x,lm[5].y-lm[0].y)),lim=Math.max(.055,Math.min(.18,palm*1.8));if(jump>lim){cx=st.x+(rawX-st.x)*(lim/jump);cy=st.y+(rawY-st.y)*(lim/jump);}}
-    st.history.push({x:cx,y:cy});if(st.history.length>5)st.history.shift();
-    const mx=median(st.history.map(p=>p.x)),my=median(st.history.map(p=>p.y)),a=.32;st.x=st.x===null?mx:st.x*(1-a)+mx*a;st.y=st.y===null?my:st.y*(1-a)+my*a;
+    // 親指先端(ランドマーク4)を使用。急な移動を上限で切らず、
+    // 小さな揺れは中央値＋適応型EMAで抑え、素早いフリックには追従する。
+    st.history.push({x:rawX,y:rawY});if(st.history.length>3)st.history.shift();
+    const mx=median(st.history.map(p=>p.x)),my=median(st.history.map(p=>p.y));
+    const movement=st.x===null?0:Math.hypot(mx-st.x,my-st.y);
+    const a=st.x===null?1:(movement>.035?.82:movement>.012?.58:.38);
+    st.x=st.x===null?mx:st.x*(1-a)+mx*a;
+    st.y=st.y===null?my:st.y*(1-a)+my*a;
     const x=Math.max(0,Math.min(1,st.x)),y=Math.max(0,Math.min(1,st.y)),label=handLabel(i,r);seen.push({x,y,label});
     if(i===0)pcLatestThumb={x,y,label};
     if(pcTarget?.visible){const mapped=mapCameraToGame(x,y);pcThumbSamples.push({time:Date.now(),targetId:pcTarget.id,x,y,mappedX:mapped?.x??'',mappedY:mapped?.y??'',calibrated:!!mapped,hand:label});}
@@ -523,7 +590,7 @@ async function setupCamera(){
     mediaStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
     camera.srcObject=mediaStream; await camera.play();
     const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm');
-    handLandmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:MODEL_URL},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5});
+    handLandmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:MODEL_URL},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.60,minHandPresenceConfidence:.60,minTrackingConfidence:.60});
     tracking=true;trackingStatus.textContent='MediaPipe準備完了';trackLoop();
   }catch(e){trackingStatus.textContent='カメラ/MediaPipe開始失敗';console.error(e)}
 }
@@ -592,18 +659,17 @@ function checkTap(e){
 game.addEventListener('pointerdown',checkTap);
 startButton.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();beginPhoneCalibration()});
 $('phoneCalBegin').addEventListener('click',beginPhoneCalibration);
-$('phoneCalCancel').addEventListener('click',()=>{ $('phoneCalibration').classList.add('hidden');startCard.classList.remove('hidden');});
+$('phoneCalCancel').addEventListener('click',()=>{ if(phoneCalTimeout){clearTimeout(phoneCalTimeout);phoneCalTimeout=null;}phoneCalWaiting=false;$('phoneCalibration').classList.add('hidden');startCard.classList.remove('hidden');});
 $('phoneCalTarget').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();phoneCalibrationTap(e)});
 
 function beginPhoneCalibration(){
   startCard.classList.add('hidden');
   $('phoneCalibration').classList.remove('hidden');
+  if(phoneCalTimeout){clearTimeout(phoneCalTimeout);phoneCalTimeout=null;}
   phoneCalIndex=0;phoneCalWaiting=false;phoneCalDone=false;
   $('phoneCalBegin').classList.add('hidden');
   $('phoneCalCancel').textContent='中止';
   $('phoneCalTitle').textContent='親指位置のキャリブレーション';
-  resetCalibration();
-  send({type:'phoneCalibrationReady',index:0});
   showPhoneCalTarget();
 }
 function showPhoneCalTarget(){
@@ -613,16 +679,29 @@ function showPhoneCalTarget(){
   $('phoneCalProgress').textContent=`測定 ${phoneCalIndex+1} / ${phoneCalTargets.length}`;
   $('phoneCalTarget').style.left=(t.x*100)+'%';
   $('phoneCalTarget').style.top=(t.y*100)+'%';
-  $('phoneCalStatus').textContent='親指の位置を合わせたら、PC側の「記録 '+(phoneCalIndex+1)+'」を押してください。';
-  phoneCalWaiting=true;
+  $('phoneCalStatus').textContent='PC側で親指が認識されていることを確認してからタップしてください。';
+  phoneCalWaiting=false;
 }
 function phoneCalibrationTap(e){
   if(phoneCalIndex<0||phoneCalDone||phoneCalWaiting)return;
-  $('phoneCalStatus').textContent='スマホの位置を合わせたら、PC側の「記録 '+(phoneCalIndex+1)+'」を押してください。';
+  const target=$('phoneCalTarget').getBoundingClientRect();
+  const cx=target.left+target.width/2,cy=target.top+target.height/2;
+  if(Math.hypot(e.clientX-cx,e.clientY-cy)>Math.max(target.width,target.height)*.65){
+    $('phoneCalStatus').textContent='点滅している丸の範囲をタップしてください。';
+    return;
+  }
+  if(!conn||!conn.open){
+    $('phoneCalStatus').textContent='PCモニターが未接続です。PC側で6桁コードを入力してください。';
+    return;
+  }
+  phoneCalWaiting=true;
+  send({type:'phoneCalibrationReady',index:phoneCalIndex});
+  $('phoneCalStatus').textContent='PC側で親指を認識した状態で「記録 '+(phoneCalIndex+1)+'」を押してください。';
 }
 
 function finishPhoneCalibration(){
-  phoneCalDone=true;phoneCalIndex=-1;
+  if(phoneCalTimeout){clearTimeout(phoneCalTimeout);phoneCalTimeout=null;}
+  phoneCalWaiting=false;phoneCalDone=true;phoneCalIndex=-1;
   // 文字や完了ボタンは出さず、キャリブレーション直後にゲームへ移行する
   $('phoneCalibration').classList.add('hidden');
   $('phoneCalTarget').style.display='flex';
